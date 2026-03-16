@@ -2,171 +2,157 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Mi Gestor de Gastos</title>
+    <title>Gastos Pro - Francisco Chavez</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f7f6;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 50px;
-            margin: 0;
-        }
+        :root { --bg: #f0f2f5; --card: white; --text: #1c1e21; --accent: #0084ff; }
+        body.dark-mode { --bg: #18191a; --card: #242526; --text: #e4e6eb; --accent: #2e89ff; }
 
-        h1 { color: #2c3e50; margin-bottom: 5px; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; transition: 0.3s; margin: 0; }
         
-        .firma {
-            color: #7f8c8d;
-            font-style: italic;
-            margin-bottom: 30px;
-            font-size: 0.9rem;
-        }
+        .contenedor { background: var(--card); padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 90%; max-width: 400px; margin-bottom: 20px; text-align: center; }
+        
+        select, input { width: 95%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; background: var(--card); color: var(--text); font-size: 1rem; }
+        
+        button { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        
+        .canvas-container { width: 100%; max-width: 250px; margin: 0 auto 20px; }
 
-        .contenedor-inputs {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0px 4px 10px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-        }
-
-        input {
-            padding: 12px;
-            margin: 5px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            width: 180px;
-            outline: none;
-        }
-
-        button {
-            padding: 12px 25px;
-            background-color: #27ae60;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: background 0.3s;
-        }
-
-        button:hover { background-color: #219150; }
-
-        #listaGastos {
-            background: white;
-            width: 350px;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
-            list-style: none;
-        }
-
-        li {
-            border-bottom: 1px solid #eee;
-            padding: 10px 5px;
-            color: #333;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        h4 { font-size: 1.8rem; color: #2c3e50; margin-top: 20px; }
-
-        #total { color: #e74c3c; font-weight: bold; }
-
-        footer {
-            margin-top: 40px;
-            padding: 15px;
-            border-top: 1px solid #dcdde1;
-            width: 100%;
-            text-align: center;
-            color: #34495e;
-            font-weight: 500;
-        }
-
-        .btn-borrar {
-            margin-top: 10px;
-            background-color: #95a5a6;
-            font-size: 0.8rem;
-            padding: 5px 10px;
-        }
+        #listaGastos { list-style: none; padding: 0; width: 90%; max-width: 400px; }
+        li { background: var(--card); margin-bottom: 10px; padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        .eliminar { color: #ff4d4d; cursor: pointer; font-weight: bold; margin-left: 10px; }
+        
+        .btn-modo { position: fixed; top: 10px; right: 10px; width: auto; font-size: 0.7rem; z-index: 100; }
     </style>
 </head>
 <body>
 
-    <h1>Mis Gastos Diarios 💰</h1>
-    <div class="firma">Mi Primera App</div>
+    <button class="btn-modo" onclick="cambiarModo()">🌓 MODO</button>
+
+    <h1>Mis Gastos 📈</h1>
+    <p style="margin-top:-10px;">By Francisco Chavez</p>
     
-    <div class="contenedor-inputs">
-        <input type="text" id="concepto" placeholder="¿En qué gastaste?">
-        <input type="number" id="monto" placeholder="¿Cuánto fue?">
-        <button onclick="agregarGasto()">Guardar Gasto</button>
+    <div class="contenedor">
+        <h3>📊 Estado del Presupuesto</h3>
+        <div class="canvas-container">
+            <canvas id="graficaPresupuesto"></canvas>
+        </div>
+        
+        <select id="tipoPresupuesto" onchange="guardarConfig()">
+            <option value="diario">Presupuesto Diario</option>
+            <option value="semanal">Presupuesto Semanal</option>
+            <option value="mensual" selected>Presupuesto Mensual</option>
+        </select>
+        
+        <input type="number" id="montoPresupuesto" placeholder="Monto del límite $" onchange="guardarConfig()">
+        <p id="label-restante" style="font-weight: bold;"></p>
     </div>
 
-    <h3>Historial:</h3>
+    <div class="contenedor">
+        <h3>➕ Nuevo Gasto</h3>
+        <input type="text" id="concepto" placeholder="¿En qué gastaste? (ej: Cine)">
+        <input type="number" id="monto" placeholder="Monto $">
+        <input type="date" id="fecha">
+        <button onclick="agregarGasto()">Añadir Gasto</button>
+    </div>
+
     <ul id="listaGastos"></ul>
-
-    <h4>Total: <span id="total">$0.00</span></h4>
-    
-    <button class="btn-borrar" onclick="limpiarTodo()">Borrar historial completo</button>
-
-    <footer>
-        Hecho por <strong>Francisco Chavez</strong> 🚀
-    </footer>
 
     <script>
         let gastos = JSON.parse(localStorage.getItem("misGastos")) || [];
+        let config = JSON.parse(localStorage.getItem("configPresupuesto")) || { tipo: "mensual", monto: 5000 };
+        let miGrafica;
 
-        // Esta función corre solita al abrir la página
-        actualizarInterfaz();
+        document.getElementById('fecha').valueAsDate = new Date();
+        document.getElementById('tipoPresupuesto').value = config.tipo;
+        document.getElementById('montoPresupuesto').value = config.monto;
+
+        const emojiMap = {
+            comida: "🍕", tacos: "🌮", cafe: "☕", gas: "⛽", carro: "🚗", 
+            cine: "🎬", ropa: "👕", renta: "🏠", perro: "🐶", gato: "🐱", 
+            internet: "🌐", luz: "💡", escuela: "📚"
+        };
+
+        function guardarConfig() {
+            config.tipo = document.getElementById('tipoPresupuesto').value;
+            config.monto = parseFloat(document.getElementById('montoPresupuesto').value) || 0;
+            localStorage.setItem("configPresupuesto", JSON.stringify(config));
+            actualizarInterfaz();
+        }
 
         function agregarGasto() {
-            const inputConcepto = document.getElementById("concepto");
-            const inputMonto = document.getElementById("monto");
-            
-            const concepto = inputConcepto.value;
-            const monto = parseFloat(inputMonto.value);
+            const concepto = document.getElementById("concepto").value;
+            const monto = parseFloat(document.getElementById("monto").value);
+            const fecha = document.getElementById("fecha").value;
 
-            if (concepto === "" || isNaN(monto)) {
-                alert("Llena los campos correctamente");
-                return;
+            if (!concepto || isNaN(monto)) return alert("Datos incompletos");
+
+            let emoji = "💸";
+            for (let clave in emojiMap) {
+                if (concepto.toLowerCase().includes(clave)) { emoji = emojiMap[clave]; break; }
             }
 
-            // Guardamos en nuestro arreglo de objetos
-            gastos.push({ concepto: concepto, monto: monto });
-            
-            // Guardamos en la memoria del navegador
+            gastos.push({ id: Date.now(), concepto: `${emoji} ${concepto}`, monto, fecha });
             localStorage.setItem("misGastos", JSON.stringify(gastos));
-
             actualizarInterfaz();
+            document.getElementById("concepto").value = "";
+            document.getElementById("monto").value = "";
+        }
 
-            inputConcepto.value = "";
-            inputMonto.value = "";
-            inputConcepto.focus();
+        function eliminarGasto(id) {
+            gastos = gastos.filter(g => g.id !== id);
+            localStorage.setItem("misGastos", JSON.stringify(gastos));
+            actualizarInterfaz();
         }
 
         function actualizarInterfaz() {
             const lista = document.getElementById("listaGastos");
             lista.innerHTML = "";
-            let suma = 0;
+            let sumaTotal = 0;
 
-            gastos.forEach(gasto => {
-                const nuevoItem = document.createElement("li");
-                nuevoItem.innerHTML = `<span>${gasto.concepto}</span> <strong>$${gasto.monto.toFixed(2)}</strong>`;
-                lista.appendChild(nuevoItem);
-                suma += gasto.monto;
+            gastos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+            gastos.forEach(g => {
+                const item = document.createElement("li");
+                item.innerHTML = `
+                    <div><b>${g.concepto}</b><br><small>${g.fecha}</small></div>
+                    <div><b>$${g.monto.toFixed(2)}</b> <span class="eliminar" onclick="eliminarGasto(${g.id})">✕</span></div>
+                `;
+                lista.appendChild(item);
+                sumaTotal += g.monto;
             });
 
-            document.getElementById("total").textContent = "$" + suma.toFixed(2);
+            actualizarGrafica(sumaTotal);
         }
 
-        function limpiarTodo() {
-            if(confirm("¿Seguro que quieres borrar todo?")) {
-                gastos = [];
-                localStorage.removeItem("misGastos");
-                actualizarInterfaz();
-            }
+        function actualizarGrafica(gastado) {
+            const restante = Math.max(0, config.monto - gastado);
+            const ctx = document.getElementById('graficaPresupuesto').getContext('2d');
+            
+            document.getElementById('label-restante').innerHTML = 
+                gastado > config.monto ? `<span style="color:red">Excedido por: $${(gastado - config.monto).toFixed(2)}</span>` 
+                : `Disponible: $${restante.toFixed(2)}`;
+
+            if (miGrafica) miGrafica.destroy();
+
+            miGrafica = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Gastado', 'Disponible'],
+                    datasets: [{
+                        data: [gastado, restante],
+                        backgroundColor: [gastado > config.monto ? '#ff4d4d' : '#2ecc71', '#e0e0e0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '80%', plugins: { legend: { display: false } } }
+            });
         }
+
+        function cambiarModo() { document.body.classList.toggle("dark-mode"); }
+        
+        actualizarInterfaz();
     </script>
 </body>
 </html>
