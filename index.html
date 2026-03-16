@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Gestor de Gastos</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px;
+            margin: 0;
+        }
+
+        h1 { color: #2c3e50; margin-bottom: 5px; }
+        
+        .firma {
+            color: #7f8c8d;
+            font-style: italic;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+
+        .contenedor-inputs {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 12px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 180px;
+            outline: none;
+        }
+
+        button {
+            padding: 12px 25px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #219150; }
+
+        #listaGastos {
+            background: white;
+            width: 350px;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 15px rgba(0,0,0,0.1);
+            list-style: none;
+        }
+
+        li {
+            border-bottom: 1px solid #eee;
+            padding: 10px 5px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        h4 { font-size: 1.8rem; color: #2c3e50; margin-top: 20px; }
+
+        #total { color: #e74c3c; font-weight: bold; }
+
+        footer {
+            margin-top: 40px;
+            padding: 15px;
+            border-top: 1px solid #dcdde1;
+            width: 100%;
+            text-align: center;
+            color: #34495e;
+            font-weight: 500;
+        }
+
+        .btn-borrar {
+            margin-top: 10px;
+            background-color: #95a5a6;
+            font-size: 0.8rem;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Mis Gastos Diarios 💰</h1>
+    <div class="firma">Mi Primera App</div>
+    
+    <div class="contenedor-inputs">
+        <input type="text" id="concepto" placeholder="¿En qué gastaste?">
+        <input type="number" id="monto" placeholder="¿Cuánto fue?">
+        <button onclick="agregarGasto()">Guardar Gasto</button>
+    </div>
+
+    <h3>Historial:</h3>
+    <ul id="listaGastos"></ul>
+
+    <h4>Total: <span id="total">$0.00</span></h4>
+    
+    <button class="btn-borrar" onclick="limpiarTodo()">Borrar historial completo</button>
+
+    <footer>
+        Hecho por <strong>Francisco Chavez</strong> 🚀
+    </footer>
+
+    <script>
+        let gastos = JSON.parse(localStorage.getItem("misGastos")) || [];
+
+        // Esta función corre solita al abrir la página
+        actualizarInterfaz();
+
+        function agregarGasto() {
+            const inputConcepto = document.getElementById("concepto");
+            const inputMonto = document.getElementById("monto");
+            
+            const concepto = inputConcepto.value;
+            const monto = parseFloat(inputMonto.value);
+
+            if (concepto === "" || isNaN(monto)) {
+                alert("Llena los campos correctamente");
+                return;
+            }
+
+            // Guardamos en nuestro arreglo de objetos
+            gastos.push({ concepto: concepto, monto: monto });
+            
+            // Guardamos en la memoria del navegador
+            localStorage.setItem("misGastos", JSON.stringify(gastos));
+
+            actualizarInterfaz();
+
+            inputConcepto.value = "";
+            inputMonto.value = "";
+            inputConcepto.focus();
+        }
+
+        function actualizarInterfaz() {
+            const lista = document.getElementById("listaGastos");
+            lista.innerHTML = "";
+            let suma = 0;
+
+            gastos.forEach(gasto => {
+                const nuevoItem = document.createElement("li");
+                nuevoItem.innerHTML = `<span>${gasto.concepto}</span> <strong>$${gasto.monto.toFixed(2)}</strong>`;
+                lista.appendChild(nuevoItem);
+                suma += gasto.monto;
+            });
+
+            document.getElementById("total").textContent = "$" + suma.toFixed(2);
+        }
+
+        function limpiarTodo() {
+            if(confirm("¿Seguro que quieres borrar todo?")) {
+                gastos = [];
+                localStorage.removeItem("misGastos");
+                actualizarInterfaz();
+            }
+        }
+    </script>
+</body>
+</html>
